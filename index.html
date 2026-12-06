@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amer Karim — Trigonometry Practice Drill</title>
+<style>
+:root{--bg:#0f1117;--card:#171a23;--line:#2a2f3d;--txt:#e8eaf0;--dim:#9aa3b5;--acc:#4da3ff;--good:#4ade80;--bad:#ff8a8a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:26px 20px 8px;max-width:920px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+header p{color:var(--dim);margin:0;font-size:14px}
+main{max-width:920px;margin:0 auto;padding:10px 20px 40px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card .hint{color:var(--dim);font-size:13px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--dim);gap:4px}
+input{background:#0d1017;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:8px 10px;font-size:15px;width:120px}
+button{background:var(--acc);color:#08101c;border:0;border-radius:8px;padding:9px 16px;font-weight:600;cursor:pointer}
+button:hover{filter:brightness(1.08)}
+button.ghost{background:#232838;color:var(--txt)}
+#qbox{background:#0d1017;border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0;font-size:18px;min-height:56px}
+#qmeta{color:var(--dim);font-size:13px;margin-bottom:6px}
+.out{margin-top:12px;font-size:15px}
+.out table{border-collapse:collapse;width:100%}
+.out td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.out td:first-child{color:var(--dim);width:34%}
+.good{color:var(--good);font-weight:600}
+.bad{color:var(--bad);font-weight:600}
+.err{color:var(--bad)}
+.score{font-size:15px;color:var(--dim)}
+footer{max-width:920px;margin:0 auto;padding:0 20px 30px;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Trigonometry Practice Drill</h1>
+  <p>Exact values, reference angles, quadrants, solving equations, Pythagoras in a quadrant and periods. The drill marks each answer as you go and keeps your streak. Built for the Egyptian Thanawiya trigonometry course by Amer Karim.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Set up a drill</h2>
+    <p class="hint">The seed picks the questions, so the same seed always gives the same drill. Change it for a fresh set.</p>
+    <div class="row">
+      <label>Questions<input id="count" type="number" value="8" step="1" min="1"></label>
+      <label>Seed<input id="seed" type="number" value="7" step="1"></label>
+      <button id="btnStart">Start drill</button>
+      <button id="btnShuffle" class="ghost">New random seed</button>
+    </div>
+    <div class="out" id="outStart"></div>
+    <div class="out" id="outShuffle"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Answer the question</h2>
+    <p class="hint">Give a number. Degrees are fine as they are; for a decimal use a point or a comma.</p>
+    <div id="qbox"><div id="qmeta">Question</div><div id="qtext">Press Start drill to begin.</div></div>
+    <div class="row">
+      <label>Your answer<input id="answer" type="text" value=""></label>
+      <button id="btnCheck">Check answer</button>
+      <button id="btnNext" class="ghost">Next question</button>
+    </div>
+    <div class="out" id="outCheck"></div>
+    <div class="out" id="outNext"></div>
+    <p class="score" id="scoreline">Score: 0 of 0 · streak 0</p>
+  </section>
+
+  <section class="card">
+    <h2>3. Finish and mark the whole drill</h2>
+    <p class="hint">Marks every answer you have entered so far and shows what the right answers were.</p>
+    <button id="btnFinish">Mark the drill</button>
+    <div class="out" id="outFinish"></div>
+  </section>
+</main>
+<footer>Amer Karim · trigonometry drill · every question is generated and marked in your browser, nothing is sent anywhere.</footer>
+<script src="lib.js"></script>
+<script>
+function $(id){ return document.getElementById(id); }
+function fmt(v, dp){
+  if (v === null || v === undefined || !isFinite(v)) return '—';
+  var d = (dp === undefined) ? 4 : dp;
+  var p = Math.pow(10, d);
+  var r = Math.round(v * p) / p;
+  if (Object.is(r, -0)) r = 0;
+  return String(r);
+}
+function table(el, pairs){
+  var h = '<table>';
+  for (var i = 0; i < pairs.length; i++) h += '<tr><td>' + pairs[i][0] + '</td><td>' + pairs[i][1] + '</td></tr>';
+  el.innerHTML = h + '</table>';
+}
+function note(el, m){ el.innerHTML = '<span>' + m + '</span>'; }
+
+var state = { questions: [], index: 0, answers: [], checked: false, streak: 0, best: 0, correct: 0, seed: 7 };
+
+function render(){
+  if (!state.questions.length) return;
+  var q = state.questions[state.index];
+  $('qmeta').textContent = 'Question ' + (state.index + 1) + ' of ' + state.questions.length;
+  $('qtext').textContent = 'Find ' + q.prompt + (q.unit ? ' (in ' + q.unit + ')' : '') + '.';
+  $('answer').value = state.answers[state.index] === undefined ? '' : String(state.answers[state.index]);
+  state.checked = false;
+  $('scoreline').textContent = 'Score: ' + state.correct + ' of ' + state.questions.length + ' · streak ' + state.streak + ' · best streak ' + state.best;
+}
+function startDrill(count, seed){
+  count = Math.max(1, Math.min(30, Math.round(count)));
+  state.questions = TrigDrill.makeSet(seed, count);
+  state.index = 0;
+  state.answers = [];
+  state.checked = false;
+  state.streak = 0;
+  state.correct = 0;
+  state.seed = seed;
+  render();
+  return state.questions.length;
+}
+function ensureDrill(){
+  if (!state.questions.length) startDrill(parseInt($('count').value, 10) || 8, parseInt($('seed').value, 10) || 7);
+}
+
+$('btnStart').onclick = function(){
+  var count = parseInt($('count').value, 10);
+  var seed = parseInt($('seed').value, 10);
+  if (!isFinite(count) || count < 1) { note($('outStart'), 'Give the number of questions as 1 or more.'); return; }
+  if (!isFinite(seed)) { note($('outStart'), 'Give the seed as a whole number.'); return; }
+  var n = startDrill(count, seed);
+  table($('outStart'), [
+    ['Drill ready', n + ' questions'],
+    ['Seed', String(seed)],
+    ['Kinds', TrigDrill.KINDS.join(', ')],
+    ['First question', state.questions[0].prompt]
+  ]);
+};
+
+$('btnShuffle').onclick = function(){
+  var seed = Math.floor(Math.random() * 900000) + 1000;
+  $('seed').value = String(seed);
+  var n = startDrill(parseInt($('count').value, 10) || 8, seed);
+  table($('outShuffle'), [['New seed', String(seed)], ['Questions', String(n)]]);
+};
+
+$('btnCheck').onclick = function(){
+  ensureDrill();
+  var q = state.questions[state.index];
+  var given = $('answer').value;
+  state.answers[state.index] = given;
+  if (given === '' || given === null || given === undefined) {
+    table($('outCheck'), [['Answer', 'type a number, then press Check again'], ['Question', q.prompt]]);
+    return;
+  }
+  var ok = TrigDrill.checkAnswer(q, given);
+  state.streak = TrigDrill.nextStreak(state.streak, ok);
+  if (state.streak > state.best) state.best = state.streak;
+  if (ok) state.correct++;
+  state.checked = true;
+  $('scoreline').textContent = 'Score: ' + state.correct + ' of ' + state.questions.length + ' · streak ' + state.streak + ' · best streak ' + state.best;
+  table($('outCheck'), [
+    ['Question', q.prompt + (q.unit ? ' (' + q.unit + ')' : '')],
+    ['Your answer', given],
+    ['Mark', ok ? '<span class="good">correct</span>' : '<span class="bad">not yet</span>'],
+    ['Correct answer', fmt(q.answer, 4) + (q.unit ? ' ' + q.unit : '')],
+    ['How to get it', q.worked]
+  ]);
+};
+
+$('btnNext').onclick = function(){
+  ensureDrill();
+  state.answers[state.index] = $('answer').value;
+  if (state.index + 1 >= state.questions.length) {
+    table($('outNext'), [['Last question reached', 'press Mark the drill to see your score']]);
+    return;
+  }
+  state.index++;
+  render();
+  var q = state.questions[state.index];
+  table($('outNext'), [
+    ['Now on', 'question ' + (state.index + 1) + ' of ' + state.questions.length],
+    ['Ask', 'find ' + q.prompt]
+  ]);
+};
+
+$('btnFinish').onclick = function(){
+  ensureDrill();
+  state.answers[state.index] = $('answer').value;
+  var g = TrigDrill.grade(state.questions, state.answers);
+  var rows = [
+    ['Score', g.correct + ' of ' + g.total + ' (' + g.percent + ' %)'],
+    ['Verdict', g.verdict],
+    ['Best streak this drill', String(state.best)]
+  ];
+  table($('outFinish'), rows);
+  var h = '<table>';
+  for (var i = 0; i < g.perQuestion.length; i++) {
+    var p = g.perQuestion[i];
+    h += '<tr><td>' + p.id + '. ' + p.prompt + '</td><td>' +
+      (p.ok ? '<span class="good">' + p.given + '</span>' : '<span class="bad">' + (p.given === '' || p.given === undefined ? 'blank' : p.given) + '</span>') +
+      ' &nbsp;→&nbsp; ' + fmt(p.expected, 4) + '</td></tr>';
+  }
+  $('outFinish').innerHTML += h + '</table>';
+};
+</script>
+</body>
+</html>
