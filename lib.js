@@ -80,7 +80,7 @@
         fn = pick(rnd, ['sin', 'cos', 'tan']);
         d = pick(rnd, SPECIAL);
         val = trigValue(fn, d);
-      } while (val === null);
+      } while (val === null || d === 0); // 0 degrees is too easy to be worth a question
       q.prompt = fn + ' ' + d + '°';
       q.answer = round(val, 6);
       q.tolerance = 0.002;
